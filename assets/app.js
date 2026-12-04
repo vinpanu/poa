@@ -1952,7 +1952,7 @@
   function pageTeam() {
     const who = section('team', 'Who does what');
     const agree = section('team', 'The working agreement');
-    return head(crumb('team', 'Team and operating model'), 'Team and operating model', 'Vince decides. AI agents deliver, each in a named role, and each keeps its own records current.') +
+    return head(crumb('team', 'Team and operating model'), 'Team and operating model', 'You decide. AI agents deliver, each in a named role.') +
       `<div class="wrap"><div class="roles">${who.items.map((it, i) => {
         const m = it.label.match(/^(.+?)\s*\((.+)\)$/);
         return `<div class="role rise" style="animation-delay:${i * 40}ms"><span class="k">${esc(m ? m[2] : '')}</span><b>${esc(m ? m[1] : it.label)}</b><span>${esc(it.text)}</span></div>`;
