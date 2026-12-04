@@ -286,20 +286,20 @@ const EXERCISE_REPORTS = [
 // The old addresses of the exercise reports open the Exercise section
 const OLD_EXERCISE_PATHS = ["progress", "records", "sets", "workouts"];
 
-// Reports' Exercise section (REQ-WEB-016), in this order: Exercises, Personal records, Working sets by muscle group,
+// Reports' Exercise section (REQ-WEB-016), in this order: Exercises, Personal records, Working sets by muscle,
 // Workouts, then (once there is a plan, card POABUILD-96) Sets against the plan, and Calories and macros against
 // performance. Each covers the period chosen, with a graph or text where it draws one.
 async function exerciseSection(body, rerender) {
   body.append(h("div", { class: "controls" }, ...periodControls(rerender), viewSwitch(rerender)));
   const { from, to } = period();
-  const mg = pref("mg", "");
+  const mg = pref("muscle", "");
   const [xs, recs, sets, wf] = await Promise.all([call("exercise_list", { from, to }), call("records_report", { from, to }),
-    call("muscle_group_sets", mg ? { from, to, muscle_group: mg } : { from, to }), call("workout_frequency", { from, to })]);
+    call("muscle_sets", mg ? { from, to, muscle: mg } : { from, to }), call("workout_frequency", { from, to })]);
   const sec = (title, sub) => { const s = h("section", { class: "card report" }, h("h2", {}, title), sub ? h("p", { class: "muted small" }, sub) : null); body.append(s); return s; };
   Views.show.exercise_list(sec("Exercises", "Every exercise you have logged, the most recently done first. Tap one for its progress, records and every workout."), xs, view());
   Views.show.records_report(sec("Personal records", "Records set in this period across all your exercises, newest first"), recs, view());
-  Views.show.muscle_group_sets(sec("Working sets by muscle group", "Per week, Monday to Sunday. Pick a muscle group; in the text, tap a week for every set."), sets,
-    { ...view(), onPick: (g) => { setPref("mg", g); rerender(); } });
+  Views.show.muscle_sets(sec("Working sets by muscle", "Per week, Monday to Sunday: the sets of exercises whose primary muscle it is, with the sets of those that have it as a secondary muscle beside them, not added. Pick a muscle; in the text, tap a week for every set."), sets,
+    { ...view(), onPick: (g) => { setPref("muscle", g); rerender(); } });
   Views.show.workout_frequency(sec("Workouts", "How many each week and how long each took. A workout not timed, or still open, isn't in the average."), wf, view());
   body.append(tiles(EXERCISE_REPORTS));
 }
@@ -314,7 +314,7 @@ async function exercisePage(body, id, rerender) {
   const r = await call("exercise_page", args);
   const shown = p.all ? { ...p, from: r.from } : p;
   body.append(h("h1", {}, Pages.cap ? Pages.cap(r.exercise) : r.exercise),
-    h("p", { class: "muted small" }, [r.muscle_groups && r.muscle_groups.length ? r.muscle_groups.join(", ") : "Muscle groups not confirmed yet",
+    h("p", { class: "muted small" }, [r.primary_muscle ? "Primary " + r.primary_muscle + (r.secondary_muscles && r.secondary_muscles.length ? "; secondary " + r.secondary_muscles.join(", ") : "") : "No primary muscle yet",
       r.last_done ? "last done " + Views.dayComma(r.last_done) : null,
       r.other_names && r.other_names.length ? "also called " + r.other_names.join(", ") : null].filter(Boolean).join(" · ")),
     h("div", { class: "controls" }, ...periodControls(() => { exShown.limit = 5; rerender(); }, "ex", shown), viewSwitch(rerender)));

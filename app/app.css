@@ -260,3 +260,5 @@ ul.drops { margin: .15rem 0 0; padding-left: 1.1rem; list-style: none; }
 .wo { padding: .35rem 0; border-top: 1px solid var(--grid); }
 .wo:first-child { border-top: 0; }
 .card.report h3 { margin: .6rem 0 .2rem; font-size: .9rem; }
+/* A second figure beside a bar, never stacked on it: a muscle's indirect sets (REQ-WEB-020) */
+svg .marker { fill: none; stroke: currentColor; stroke-width: 1.5; }

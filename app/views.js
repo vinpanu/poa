@@ -212,18 +212,21 @@ const Views = (() => {
     body.append(notes(LOAD_NOTE[r.load_meaning], r.rule));
   }
 
-  // The names in a training volume result (muscle groups or exercises), for a picker
+  // The names in a training volume result (muscles or exercises), for a picker
   const setNames = (r) => [...new Set((r.weeks || []).flatMap((w) => (w.items || []).map((it) => it.name)))].sort();
 
   function sets(body, r, o) {
     stopDraw();
     const weeks = r.weeks || [];
-    const by = r.by || o.by || "muscle_group";
+    const by = r.by === "muscle_group" ? "muscle" : (r.by || o.by || "muscle");
     const names = setNames(r);
     const chosen = names.includes(o.pick) ? o.pick : "";
     const from = r.from || o.from, to = r.to || o.to;
     if (!weeks.length) { body.append(notes("No workouts in this period.")); return; }
-    const setsOf = (w, n) => { const it = (w.items || []).find((x) => x.name === n); return it ? it.working_sets : 0; };
+    // by muscle, an item's count is its direct sets; its indirect sets are shown apart, never added
+    const setsOf = (w, n) => { const it = (w.items || []).find((x) => x.name === n); return it ? (by === "muscle" ? it.direct_sets : it.working_sets) : 0; };
+    const indOf = (w, n) => { const it = (w.items || []).find((x) => x.name === n); return it && it.indirect_sets ? it.indirect_sets : 0; };
+    const indText = (w, n) => indOf(w, n) ? " + " + indOf(w, n) + " indirect" : "";
     const weekTip = (w) => w.note ? "\n" + w.note : "";
     if (o.view === "graph") {
       if (chosen) {
@@ -231,7 +234,8 @@ const Views = (() => {
         body.append(box.node);
         draw(() => Charts.columns(box.plot, { aria: "Working sets per week for " + chosen,
           points: weeks.map((w) => ({ label: "Week of " + short(w.week_start), short: short(w.week_start), value: setsOf(w, chosen),
-            tip: "Week of " + short(w.week_start) + "\n" + setsOf(w, chosen) + " working sets" + weekTip(w) })) }));
+            marker: indOf(w, chosen) || null,
+            tip: "Week of " + short(w.week_start) + "\n" + setsOf(w, chosen) + " working sets" + indText(w, chosen) + weekTip(w) })) }));
       } else {
         // Only whole weeks inside the period count, so a week in progress or cut by the period doesn't pull the average down
         const whole = weeks.filter((w) => (!from || w.week_start >= from) && (!to || addDays(w.week_start, 6) <= to) && addDays(w.week_start, 6) < today());
@@ -246,12 +250,12 @@ const Views = (() => {
       }
     } else {
       const shown = chosen ? [chosen] : names;
-      body.append(table([by === "muscle_group" ? "Muscle group" : "Exercise", ...weeks.map((w) => short(w.week_start) + (w.missed_workouts && w.missed_workouts.length ? " *" : ""))],
-        shown.map((n) => ({ cells: [n, ...weeks.map((w) => String(setsOf(w, n)))] })), { num: weeks.map((_, i) => i + 1) }));
+      body.append(table([by === "muscle" ? "Muscle" : "Exercise", ...weeks.map((w) => short(w.week_start) + (w.missed_workouts && w.missed_workouts.length ? " *" : ""))],
+        shown.map((n) => ({ cells: [n, ...weeks.map((w) => String(setsOf(w, n)) + indText(w, n))] })), { num: weeks.map((_, i) => i + 1) }));
     }
-    const untagged = r.untagged_exercises || [];
     body.append(notes(
-      by === "muscle_group" && untagged.length ? "Not counted by muscle group until you confirm their groups: " + untagged.join(", ") + "." : null,
+      by === "muscle" && weeks.some((w) => weeks.length && names.some((n) => indOf(w, n))) ? "○ / + indirect: sets of exercises that have the muscle as a secondary muscle, shown beside the count, not added." : null,
+      ...(by === "muscle" ? weeks.filter((w) => w.left_out).map((w) => "Week of " + short(w.week_start) + ": " + w.left_out.note + ".") : []),
       ...weeks.filter((w) => w.note).map((w) => "Week of " + short(w.week_start) + ": " + w.note),
       r.counting));
   }
@@ -370,7 +374,7 @@ const Views = (() => {
     if (!xs.length) { body.append(notes("No exercises logged yet.")); return; }
     body.append(h("div", { class: "list" }, xs.map((x) => h("a", { class: "row-link", href: exHref(x.exercise_id) },
       h("span", { class: "s-main" }, h("span", { class: "s-title" }, cap(x.exercise)),
-        h("span", { class: "s-sub" }, [x.muscle_groups && x.muscle_groups.length ? x.muscle_groups.map(cap).join(", ") : "Muscle groups not confirmed yet",
+        h("span", { class: "s-sub" }, [x.primary_muscle ? cap(x.primary_muscle) + (x.secondary_muscles && x.secondary_muscles.length ? " (also " + x.secondary_muscles.join(", ") + ")" : "") : "No primary muscle yet",
           "last done " + dayComma(x.last_done), plural(x.workouts_in_period, "workout") + " in this period"].join(" · "))),
       h("span", { class: "s-right" }, "›")))));
   }
@@ -387,31 +391,39 @@ const Views = (() => {
     body.append(notes(r.rule));
   }
 
-  // Working sets by muscle group (REQ-WEB-020): the group picked, each week's count opening to every set, numbered
-  function muscleGroupSets(body, r, o) {
+  // Working sets by muscle (REQ-WEB-020): the muscle picked; each week's direct count opening to every set, numbered,
+  // with its indirect sets beside it, apart and not added, and the sets left out because their exercise has no primary muscle
+  function muscleSets(body, r, o) {
     const weeks = r.weeks || [];
     if (o.onPick) {
-      body.append(h("div", { class: "mg-pick", role: "group", "aria-label": "Muscle group" }, (r.groups || []).map((g) =>
-        h("button", { type: "button", class: "btn", "aria-pressed": String(g === r.muscle_group), onclick: () => { if (g !== r.muscle_group) o.onPick(g); } }, cap(g)))));
+      body.append(h("div", { class: "mg-pick", role: "group", "aria-label": "Muscle" }, (r.muscles || []).map((g) =>
+        h("button", { type: "button", class: "btn", "aria-pressed": String(g === r.muscle), onclick: () => { if (g !== r.muscle) o.onPick(g); } }, g))));
     }
-    const total = weeks.reduce((a, w) => a + w.working_sets, 0);
-    if (o.view === "graph") {
+    if (!r.muscle) { body.append(notes("No exercise has a muscle yet. Tell the coach each exercise's primary muscle.")); }
+    const ind = (w) => w.indirect_sets ? " + " + w.indirect_sets + " indirect" : "";
+    const rirWords = (s) => (s.rir === null || s.rir === undefined || /in reserve|RIR/.test(s.says || "") ? ""
+      : " · " + s.rir + " in reserve") + (s.rir_basis === "assumed" && !/assumed/i.test(s.says || "") ? " (assumed)" : "");
+    const total = weeks.reduce((a, w) => a + w.working_sets + (w.indirect_sets || 0), 0);
+    const setLines = (sets) => h("ol", { class: "sets numbered" }, sets.map((s) => h("li", {}, h("a", { href: "#/day/" + s.date }, dayComma(s.date)), " · ",
+      h("a", { href: exHref(s.exercise_id) }, cap(s.exercise)), " · " + s.says + (s.drop_part ? " (drop " + s.drop_part + ")" : "") + rirWords(s))));
+    if (r.muscle && o.view === "graph") {
       if (!total) { body.append(nothing()); } else {
-        const box = chartBox(cap(r.muscle_group) + ": working sets per week", "Monday to Sunday");
+        const box = chartBox(r.muscle + ": working sets per week", "Monday to Sunday. Bars: direct sets. ○: indirect sets, not added.");
         body.append(box.node);
-        draw(() => Charts.columns(box.plot, { aria: "Working sets per week for " + r.muscle_group,
-          points: weeks.map((w) => ({ label: weekLabel(w), short: short(w.from), value: w.working_sets,
-            tip: weekLabel(w) + "\n" + plural(w.working_sets, "working set") + (w.note ? "\n" + w.note : "") })) }));
+        draw(() => Charts.columns(box.plot, { aria: "Working sets per week for " + r.muscle,
+          points: weeks.map((w) => ({ label: weekLabel(w), short: short(w.from), value: w.working_sets, marker: w.indirect_sets || null,
+            tip: weekLabel(w) + "\n" + plural(w.working_sets, "working set") + ind(w) + (w.left_out ? "\n" + w.left_out.note : "") + (w.note ? "\n" + w.note : "") })) }));
       }
-    } else {
+    } else if (r.muscle) {
       body.append(h("div", { class: "list" }, weeks.slice().reverse().map((w) => h("details", { class: "row" },
-        h("summary", {}, h("span", { class: "s-main" }, h("span", { class: "s-title" }, weekLabel(w))), h("span", { class: "s-right" }, String(w.working_sets) + star(w))),
-        h("div", { class: "inner" }, w.sets.length
-          ? h("ol", { class: "sets numbered" }, w.sets.map((s) => h("li", {}, h("a", { href: "#/day/" + s.date }, dayComma(s.date)), " · ",
-              h("a", { href: exHref(s.exercise_id) }, cap(s.exercise)), " · " + s.says + (s.drop_part ? " (drop " + s.drop_part + ")" : ""))))
-          : h("p", { class: "muted small" }, "No " + r.muscle_group + " sets this week."))))));
+        h("summary", {}, h("span", { class: "s-main" }, h("span", { class: "s-title" }, weekLabel(w))), h("span", { class: "s-right" }, String(w.working_sets) + ind(w) + star(w))),
+        h("div", { class: "inner" },
+          w.sets.length ? setLines(w.sets) : h("p", { class: "muted small" }, "No direct " + r.muscle.toLowerCase() + " sets this week."),
+          w.indirect_sets ? h("details", { class: "more" }, h("summary", {}, plural(w.indirect_sets, "indirect set") + ": " + r.muscle.toLowerCase() + " as a secondary muscle"), setLines(w.indirect)) : null,
+          w.left_out ? h("p", { class: "muted small" }, w.left_out.note + ".") : null)))));
     }
-    body.append(notes(...weeks.filter((w) => w.note).map((w) => weekLabel(w) + ": " + w.note), r.rule));
+    body.append(notes(...weeks.filter((w) => w.left_out && o.view === "graph").map((w) => weekLabel(w) + ": " + w.left_out.note + "."),
+      ...weeks.filter((w) => w.note).map((w) => weekLabel(w) + ": " + w.note), r.rule));
   }
 
   // Workouts (REQ-WEB-021): how many each week and how long each took; open and not-timed workouts aren't averaged
@@ -564,7 +576,7 @@ const Views = (() => {
     body_weight_report: bodyWeight,
     exercise_list: exerciseList,
     records_report: recordsList,
-    muscle_group_sets: muscleGroupSets,
+    muscle_sets: muscleSets,
     exercise_page: exercisePage,
     supplement_report: supplementReport,
     water_report: waterReport,
@@ -580,7 +592,7 @@ const Views = (() => {
     body_weight_report: "Body weight",
     exercise_list: "Exercises",
     records_report: "Personal records",
-    muscle_group_sets: "Working sets by muscle group",
+    muscle_sets: "Working sets by muscle",
     exercise_page: "Exercise",
     supplement_report: "Supplements",
     water_report: "Water",

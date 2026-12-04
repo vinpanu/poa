@@ -76,6 +76,9 @@ const Charts = (() => {
     const innerH = height - pad.t - pad.b;
     const vals = points.filter((p) => !p.missing && p.value !== null && p.value !== undefined).map((p) => p.value);
     if (avg && avg.value !== null && avg.value !== undefined) vals.push(avg.value);
+    // marker: a second figure drawn apart from the bar, as an outlined ring beside it, never stacked on it (REQ-WEB-020's
+    // indirect sets)
+    points.forEach((p) => { if (!p.missing && p.marker) vals.push(p.marker); });
     const tv = ticks(0, Math.max(1, ...vals));
     const top = tv[tv.length - 1];
     const y = (v) => pad.t + innerH - (v / top) * innerH;
@@ -92,6 +95,7 @@ const Charts = (() => {
         el("text", { class: "miss", x: cx, y: yBase - 3, "text-anchor": "middle" }, svg, "*");
         return;
       }
+      if (p.marker) el("circle", { class: "marker", cx: cx + bw / 2 + 5, cy: y(p.marker), r: 3.5 }, svg);
       const h = Math.max(0, yBase - y(p.value));
       if (h <= 0) return;
       el("path", { class: "bar" + (p.estimate ? " est" : "") + (p.series2 ? " s2" : ""), d: roundedBar(cx - bw / 2, yBase - h, bw, h) }, svg);

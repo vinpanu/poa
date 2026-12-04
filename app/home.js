@@ -408,7 +408,8 @@ const Pages = (() => {
     ], [tw.workouts.count ? wlist(tw) : h("p", { class: "muted small" }, "None yet this week."),
       lw.workouts.count ? h("p", { class: "small" }, h("b", {}, "Last week, same days")) : null, lw.workouts.count ? wlist(lw) : null]);
 
-    // Working sets by muscle group, each opening to every set that makes up its count
+    // Working sets by muscle (REQ-WEB-020): each muscle's direct sets, with its indirect sets beside, not added; each
+    // opening to every set that makes up its count
     // the exercise's name opens its page (REQ-WEB-017)
     const setList = (sets) => h("ol", { class: "sets numbered" }, (sets || []).map((s) => h("li", {},
       h("a", { href: "#/day/" + s.date }, dow(s.date)), " · ",
@@ -416,24 +417,27 @@ const Pages = (() => {
         + (s.drop_part ? " (drop " + s.drop_part + ")" : "")
         + rirText(s))));
     const groups = new Map();
-    for (const g of tw.working_sets.by_muscle_group || []) groups.set(g.muscle_group, { now: g, last: null });
-    for (const g of lw.working_sets.by_muscle_group || []) groups.set(g.muscle_group, { ...(groups.get(g.muscle_group) || { now: null }), last: g });
+    for (const g of tw.working_sets.by_muscle || []) groups.set(g.muscle, { now: g, last: null });
+    for (const g of lw.working_sets.by_muscle || []) groups.set(g.muscle, { ...(groups.get(g.muscle) || { now: null }), last: g });
+    const ind = (x) => x && x.indirect_sets ? " + " + x.indirect_sets + " indirect" : "";
     const mgRows = [...groups.entries()].map(([name, x]) => row([
-      h("span", { class: "s-main" }, h("span", { class: "s-title" }, cap(name)), h("span", { class: "s-sub" }, "Last week, same days: " + (x.last ? x.last.working_sets : 0))),
-      h("span", { class: "s-right" }, String(x.now ? x.now.working_sets : 0)),
-    ], [x.now ? setList(x.now.sets) : h("p", { class: "muted small" }, "None this week yet."),
-      x.last ? h("details", { class: "more" }, h("summary", {}, "Last week's " + x.last.working_sets), setList(x.last.sets)) : null]));
-    const un = tw.working_sets.untagged;
+      h("span", { class: "s-main" }, h("span", { class: "s-title" }, cap(name)), h("span", { class: "s-sub" }, "Last week, same days: " + (x.last ? x.last.working_sets : 0) + ind(x.last))),
+      h("span", { class: "s-right" }, String(x.now ? x.now.working_sets : 0) + ind(x.now)),
+    ], [x.now && x.now.sets.length ? setList(x.now.sets) : h("p", { class: "muted small" }, "No direct sets this week yet."),
+      x.now && x.now.indirect_sets ? h("details", { class: "more" }, h("summary", {}, x.now.indirect_sets + " indirect (a secondary muscle)"), setList(x.now.indirect)) : null,
+      x.last ? h("details", { class: "more" }, h("summary", {}, "Last week's " + x.last.working_sets + ind(x.last)), setList(x.last.sets),
+        x.last.indirect_sets ? setList(x.last.indirect) : null) : null]));
+    const un = tw.working_sets.left_out;
     if (un) {
-      mgRows.push(row([h("span", { class: "s-main" }, h("span", { class: "s-title" }, "Not tagged yet"), h("span", { class: "s-sub" }, "Exercises whose muscle groups you haven't confirmed; tell the coach")),
+      mgRows.push(row([h("span", { class: "s-main" }, h("span", { class: "s-title" }, "Left out"), h("span", { class: "s-sub" }, un.note ? un.note + "; tell the coach" : "Exercises with no primary muscle; tell the coach")),
         h("span", { class: "s-right" }, String(un.working_sets))], [setList(un.sets)]));
     }
     const setsCard = h("div", { class: "list" }, mgRows.length ? mgRows : [h("p", { class: "muted small" }, "No working sets yet this week.")]);
 
     body.append(card("This week", h("span", { class: "muted small" }, dayShort(w.week_start) + " – " + dayShort(w.week_end)),
       strip, key, h("div", { class: "list" }, avgRow, weightRow, woRow)),
-    card("Working sets by muscle group", h("span", { class: "muted small" }, "This week · last week's same days"), setsCard,
-      h("p", { class: "tiny muted" }, "Today's sets count. Warm-ups don't; each weight in a drop set counts as a set; a set counts once for each muscle group it trains.")));
+    card("Working sets by muscle", h("span", { class: "muted small" }, "This week · last week's same days"), setsCard,
+      h("p", { class: "tiny muted" }, "Today's sets count. Warm-ups don't; each weight in a drop set counts as a set. A muscle's count is the sets of exercises whose primary muscle it is; sets where it is a secondary muscle are shown beside, not added.")));
   }
 
   // ---------------------------------------------------------------- the nutrition summary in Reports (task P4)

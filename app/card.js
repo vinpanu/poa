@@ -131,7 +131,7 @@
     main.append(body);
     const show = Views.show[state.report];
     if (!show) { body.append(Views.notes("POA can't draw this report yet.")); return; }
-    // One muscle group or exercise asked for: show its weeks rather than the average of all of them
+    // One muscle or exercise asked for: show its weeks rather than the average of all of them
     const names = state.report === "training_volume" ? Views.setNames(r) : [];
     show(body, r, { view: state.view, pick: names.length === 1 ? names[0] : "" });
   }
