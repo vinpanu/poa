@@ -964,7 +964,7 @@
     const body = String(g.summary || '').split(/\n+/).map(l => l.trim()).filter(Boolean)
       .map(l => (l.length < 70 && !/[.:;]$/.test(l)) ? `<h4>${esc(l)}</h4>` : `<p>${esc(l)}</p>`).join('');
     return `${g.takeaways && g.takeaways.length ? `<div class="sec-title">Key points</div><div class="take">${g.takeaways.map((t, i) => `<div><i>${i + 1}</i>${esc(t)}</div>`).join('')}</div>` : ''}
-      <details class="more"><summary>Read the approved summary of the ${esc(g.title)}</summary><div class="prose">${body}</div></details>
+      ${body ? `<details class="more"><summary>Read the approved summary of the ${esc(g.title)}</summary><div class="prose">${body}</div></details>` : ''}
       ${govNote(g) ? `<div class="sub" style="margin-top:8px">${govNote(g)}</div>` : ''}`;
   }
   function diagramSlot(key, opts = {}) {
@@ -1785,21 +1785,19 @@
   }
 
   function pageTesting() {
-    const shows = section('testing', 'What the diagram shows');
-    const rules = section('testing', 'Rules we keep');
+    // Vince's approved page (2026-12-04): the nine lines from POA Website Content, at a level that stays true
+    // when the Test Framework's wording changes. The same lines are the testing summary on the Governance page.
+    const steps = section('testing', 'How a piece is tested');
     const t = (S.feed.static && S.feed.static.testing1A) || null;
-    return head(crumb('testing', 'Testing overview'), 'How we test', 'Each release is checked against what it claims to do, by someone other than the builder.') +
-      `<div class="wrap">${diagramSlot('testing')}
-        <div class="grid g-half" style="align-items:start">
-          <div class="card rise"><h3>What the diagram shows</h3><div class="prose" style="margin-top:8px">${paras(shows.paras)}</div></div>
-          <div class="card rise"><h3>Rules we keep</h3><div class="take" style="margin-top:10px">${rules.items.map((it, i) => `<div><i>${i + 1}</i>${esc(it.label ? it.label + ': ' + it.text : it.text)}</div>`).join('')}</div></div>
-        </div>
+    return head(crumb('testing', 'Testing overview'), 'How we test', 'One structured process, the same for every piece of POA.') +
+      `<div class="wrap">
+        <div class="card rise"><div class="take">${steps.items.map((it, i) => `<div><i>${i + 1}</i>${esc(it.label ? it.label + ': ' + it.text : it.text)}</div>`).join('')}</div></div>
         ${t ? `<div class="sec-title">Real example: testing the reasoning engine</div>
         <div class="grid g-half">
           <div class="card rise"><h3>First run</h3><div class="sub">${t.cases} test cases, graded independently</div><div class="chart" id="t1" style="height:260px"></div></div>
           <div class="card rise"><h3>After fixes and retests</h3><div class="sub">Right answers out of ${t.cases}, with and without the specification</div><div class="chart" id="t2" style="height:260px"></div></div>
         </div><p class="sub">Campaign closed ${esc(fmtLong(parseDate(t.closed)))} with recorded limits. It doesn't claim full behavioral assurance.</p>` : ''}
-        ${govBlock('testing')}</div>`;
+        </div>`;
   }
   function afterTesting(root) {
     const t = S.feed.static && S.feed.static.testing1A;
@@ -1968,7 +1966,7 @@
     return head(crumb('governance', 'Governance documents'), 'Governance documents', 'The documents that govern the project, with their approved summaries.') +
       `<div class="wrap">${gs.map((g, i) => `<div class="card rise" style="animation-delay:${i * 40}ms"><h3>${esc(g.title)}</h3><div class="sub">${govNote(g)}</div>
         ${g.takeaways.length ? `<div class="take" style="margin-top:12px">${g.takeaways.map((t, j) => `<div><i>${j + 1}</i>${esc(t)}</div>`).join('')}</div>` : ''}
-        <details class="more" style="margin-top:12px"><summary>Read the approved summary</summary><div class="prose">${String(g.summary || '').split(/\n+/).filter(Boolean).map(l => (l.length < 70 && !/[.:;]$/.test(l)) ? `<h4>${esc(l)}</h4>` : `<p>${esc(l)}</p>`).join('')}</div></details></div>`).join('')}</div>`;
+        ${String(g.summary || '').trim() ? `<details class="more" style="margin-top:12px"><summary>Read the approved summary</summary><div class="prose">${String(g.summary || '').split(/\n+/).filter(Boolean).map(l => (l.length < 70 && !/[.:;]$/.test(l)) ? `<h4>${esc(l)}</h4>` : `<p>${esc(l)}</p>`).join('')}</div></details>` : ''}</div>`).join('')}</div>`;
   }
 
   function pageAbout() {
