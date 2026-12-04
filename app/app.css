@@ -243,7 +243,7 @@ table.nut tr.grp th { padding-top: .7rem; color: var(--text); font-size: .85rem;
 .tabs a[aria-current="page"] { color: var(--accent); }
 
 /* The exercise pages (REQ-WEB-016 to 021): rows that open an exercise's page, set marks, an assumed value drawn
-   differently (REQ-LOG-007), each weight of a drop set on its own line, and the muscle group picker */
+   differently (REQ-LOG-007), each weight of a drop set on its own line, and the muscle picker */
 .row-link { display: flex; gap: .6rem; align-items: center; padding: .6rem 0; border-top: 1px solid var(--grid); text-decoration: none; color: var(--text); min-width: 0; }
 .row-link:first-child { border-top: 0; }
 .row-link .s-main { min-width: 0; flex: 1; display: grid; gap: .1rem; }
