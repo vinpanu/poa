@@ -197,8 +197,8 @@
   // shows every line from the last three days in Eastern time, today included, newest first, grouped by
   // day. A line whose level reads Red stays at the top whatever its age, and stops showing as red once its
   // level no longer reads Red: the Project Director ends a red by changing its level and adding a line
-  // (2026-11-27). The feed sends every red row whatever its age. Older lines stay in the Registry and
-  // simply stop showing. The page cuts the list, not the feed, so a line leaves on time
+  // (2026-11-27). The feed sends every red row whatever its age. Older lines are deleted from the
+  // Registry; until then they simply stop showing here. The page cuts the list, not the feed, so a line leaves on time
   // even when the data was built an hour earlier. Nothing is cut: a line
   // shows its first sentence and opens on a tap for the rest.
   const ET = 'America/New_York', AWARE_DAYS = 3;
