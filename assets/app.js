@@ -1093,6 +1093,7 @@
     const missions = typeof missionsCard === 'function' ? missionsCard() : '';
     return `<div class="wrap home">
       <div class="dateline rise"><h1>Project status · ${esc(fmt(new Date(), { weekday: 'long', month: 'long', day: 'numeric' }))}</h1><span class="upd">${esc(updatedAgo())}</span></div>
+      <div class="card rise" id="sec-hold" style="border:2px solid var(--rose);color:var(--rose);font-weight:700;font-size:18px;text-align:center">Project on hold</div>
       ${pendingCard()}
       ${statusCard()}
       ${missions}
