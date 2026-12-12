@@ -1,21 +1,10 @@
-# POA project site
+# POA private website
 
-A password-protected project site for the Physique Optimization Agent (POA).
+This repository serves two things on GitHub Pages:
 
-- Every page's content is encrypted. The site shows a password screen and decrypts the content in the browser.
-- `data/` holds only encrypted files: `key.json`, `data.enc` (project data), and read-only copies of the project documents (`docs.enc` lists them with the diagrams, `docs/<key>.enc` holds each copy, `img/<id>.bin` each image). The copies let the documents be read on any computer without a Google sign-in. The **Update site data** workflow writes them every 15 minutes, and only when something changed.
-- The workflow reads a read-only feed of allowlisted project fields and encrypts them with the site password. The password and the feed address are GitHub Actions secrets (`SITE_PASSWORD`, `FEED_URL`), never files in this repository.
+- `app/`: Vince's private POA website (PS-046 and REQ-WEB; Build Packages M3-PK003, task R5, and M3-PK004), at https://vinpanu.github.io/poa/app/. Page code only: no health data is in any file here. It shows nothing until Vince signs in with his own POA account, then reads his day, his week and his reports through the POA connector's read actions.
+- `oauth/consent.html`: the POA connector's sign-in page (Build Package M3-PK001, task T08), where Claude connects to POA.
 
-## Changing the password
+## The retired project status site
 
-1. Repository **Settings → Secrets and variables → Actions → SITE_PASSWORD → Update secret**.
-2. **Actions → Update site data → Run workflow**, or wait up to 15 minutes.
-
-The old password stops working once the workflow finishes.
-
-## Files
-
-- `index.html`, `assets/site.css`, `assets/app.js`: the site (plain HTML, CSS and JavaScript; no build step).
-- `tools/build.mjs`: reads the feed and encrypts it (Node 22, no dependencies). The documents it copies are listed in the feed (`COPIES`).
-- `.github/workflows/build.yml`: the schedule.
-- `app/`: Vince's private POA website (PS-046 and REQ-WEB; Build Packages M3-PK003, task R5, and M3-PK004). Page code only: no health data is in any file here. It shows nothing until Vince signs in with his own POA account, then reads his day, his week and his reports through the POA connector's read actions. It is not part of the project site and not behind the site password; the workflow never touches it.
+Until 2026-12-12 the root of this site (https://vinpanu.github.io/poa/) was a password-protected project status website, refreshed every 15 minutes by the workflow "Update site data". Vince retired it on 2026-12-12: its pages (`index.html`, `assets/`), its encrypted data (`data/`), its build script (`tools/build.mjs`) and its workflow (`.github/workflows/build.yml`) were removed, and the workflow was turned off. They stay in this repository's history: the last commit that held them is the parent of the commit that removed them.
